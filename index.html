@@ -1,9 +1,14 @@
-<title>Ders zili</title>
-<meta name="claude:search" content="Okul ders programı sayacı. Dersler ikişerli sıralanır, aralarına teneffüs satırı girer; içinde bulunulan ders veya teneffüs yeşil, biten kırmızı görünür, altta bitişe kalan süre akar. Ders zili, ders saatleri, teneffüs sayacı olarak da aranabilir.">
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ders Saatleri">
+<title>Ders Saatleri</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: dersler ikişerli kutu, aralarında ince teneffüs şeridi, altta sabit küçük geri sayım çubuğu */
+/* Layout: tek ekrana sığan dikey düzen; başlık, gün, ikişerli ders kutuları ve teneffüs şeritleri ekranı doldurur, geri sayım altta */
 :root {
   --bg: #f3f5f8;
   --surface: #ffffff;
@@ -34,54 +39,58 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html, body { height: 100%; }
 body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 16px 96px;
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
 }
-main { max-width: 520px; margin: 0 auto; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-h1 { font-family: var(--font-head); font-size: 1.3rem; margin: 0; text-wrap: balance; }
-#clock { font-family: var(--font-head); font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-#list { display: flex; flex-direction: column; gap: 6px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+main { max-width: 560px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+header { display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.school { font-size: clamp(.7rem, 3.1vw, .9rem); font-weight: 600; letter-spacing: .02em; color: var(--muted); text-wrap: balance; line-height: 1.25; }
+h1 { font-family: var(--font-head); font-size: clamp(1.4rem, 7vw, 2rem); margin: 0; line-height: 1.1; }
+.when { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+#day { font-family: var(--font-head); font-weight: 700; font-size: clamp(1rem, 4.6vw, 1.3rem); }
+#clock { font-family: var(--font-head); font-size: clamp(1rem, 4.6vw, 1.3rem); color: var(--muted); }
+#list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.pair { flex: 1.5; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cell, .break {
-  border-radius: 8px; border: 1px solid var(--line); background: var(--surface); min-width: 0;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface); min-width: 0;
   transition: background .3s, border-color .3s, color .3s;
 }
-.cell { padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
-.cell .name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; }
-.cell .time, .break .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .82rem; font-weight: 500; }
-.break { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 12px; font-size: .85rem; font-weight: 500; }
+.cell { padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+.cell .name { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.1rem, 5.4vw, 1.5rem); line-height: 1.1; }
+.cell .time, .break .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: clamp(.8rem, 3.8vw, 1rem); font-weight: 500; }
+.break { flex: .7; min-height: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 14px; font-size: clamp(.85rem, 3.9vw, 1.05rem); font-weight: 500; }
 .now { background: var(--ok-bg); border-color: var(--ok-solid); color: var(--ok-fg); }
 .now .time { color: var(--ok-fg); }
 .past { background: var(--end-bg); border-color: transparent; color: var(--end-fg); }
 .past .time { color: var(--end-fg); }
 footer {
-  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
-  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
 }
-footer .inner { max-width: 520px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#label { color: var(--muted); font-weight: 500; font-size: .85rem; min-width: 0; }
-#left { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+#label { color: var(--muted); font-weight: 500; font-size: clamp(.8rem, 3.7vw, 1rem); min-width: 0; }
+#left { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.8rem, 9vw, 2.6rem); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 footer.on #left { color: var(--ok-solid); }
 @media (prefers-reduced-motion: reduce) { .cell, .break { transition: none; } }
 </style>
-
+<style>html{color-scheme:light}</style>
+</head>
+<body>
 <main>
   <header>
-    <h1>Ders programı</h1>
-    <div id="clock" aria-live="off">--:--:--</div>
+    <div class="school">Fatma Yaşar Önen Ticaret Mesleki ve Teknik Anadolu Lisesi</div>
+    <h1>Ders Saatleri</h1>
+    <div class="when"><span id="day"></span><span id="clock" aria-live="off">--:--:--</span></div>
   </header>
   <div id="list"></div>
-</main>
-<footer id="foot">
-  <div class="inner">
+  <footer id="foot">
     <div id="label">Yükleniyor</div>
     <div id="left" role="timer">--:--</div>
-  </div>
-</footer>
+  </footer>
+</main>
 
 <script>
 (function () {
@@ -119,13 +128,16 @@ footer.on #left { color: var(--ok-solid); }
   });
   items.sort(function (a, b) { return a.s - b.s; });
 
-  var first = items[0].s, scrolled = false;
+  var first = items[0].s;
   function two(n) { return String(n).padStart(2, "0"); }
   function fmt(sec) { var mm = Math.floor(sec / 60); return mm >= 60 ? Math.floor(mm / 60) + ":" + two(mm % 60) + ":" + two(sec % 60) : two(mm) + ":" + two(sec % 60); }
+  var days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+  var months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
   function tick() {
     var d = new Date(), sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), foot = document.getElementById("foot");
     document.getElementById("clock").textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
+    document.getElementById("day").textContent = days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()];
     var cur = null;
     items.forEach(function (it) {
       var st = sec >= it.e * 60 ? "past" : sec >= it.s * 60 ? "now" : "";
@@ -140,8 +152,9 @@ footer.on #left { color: var(--ok-solid); }
     document.getElementById("label").textContent = label;
     document.getElementById("left").textContent = left;
     foot.classList.toggle("on", on);
-    if (cur && !scrolled) { scrolled = true; try { cur.el.scrollIntoView({ block: "center" }); } catch (e) {} }
   }
   tick(); setInterval(tick, 1000);
 })();
 </script>
+</body>
+</html>
