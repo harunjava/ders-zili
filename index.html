@@ -1,0 +1,147 @@
+<title>Ders zili</title>
+<meta name="claude:search" content="Okul ders programı sayacı. Dersler ikişerli sıralanır, aralarına teneffüs satırı girer; içinde bulunulan ders veya teneffüs yeşil, biten kırmızı görünür, altta bitişe kalan süre akar. Ders zili, ders saatleri, teneffüs sayacı olarak da aranabilir.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: dersler ikişerli kutu, aralarında ince teneffüs şeridi, altta sabit küçük geri sayım çubuğu */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --fg: #1c2430;
+  --muted: #667085;
+  --line: #dde2ea;
+  --ok-bg: #d9f2e1;
+  --ok-fg: #0f5f2c;
+  --ok-solid: #1f9d4c;
+  --end-bg: #fbdcdc;
+  --end-fg: #8f1d1d;
+  --end-solid: #d03a3a;
+  --font-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --surface: #1b212b; --fg: #e8ecf2; --muted: #98a2b3; --line: #2c3442;
+    --ok-bg: #12351f; --ok-fg: #8fe0aa; --ok-solid: #2fb860;
+    --end-bg: #3b1a1a; --end-fg: #f0a4a4; --end-solid: #e05a5a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1b212b; --fg: #e8ecf2; --muted: #98a2b3; --line: #2c3442;
+  --ok-bg: #12351f; --ok-fg: #8fe0aa; --ok-solid: #2fb860;
+  --end-bg: #3b1a1a; --end-fg: #f0a4a4; --end-solid: #e05a5a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 96px;
+}
+main { max-width: 520px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-family: var(--font-head); font-size: 1.3rem; margin: 0; text-wrap: balance; }
+#clock { font-family: var(--font-head); font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+#list { display: flex; flex-direction: column; gap: 6px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cell, .break {
+  border-radius: 8px; border: 1px solid var(--line); background: var(--surface); min-width: 0;
+  transition: background .3s, border-color .3s, color .3s;
+}
+.cell { padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+.cell .name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; }
+.cell .time, .break .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .82rem; font-weight: 500; }
+.break { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 12px; font-size: .85rem; font-weight: 500; }
+.now { background: var(--ok-bg); border-color: var(--ok-solid); color: var(--ok-fg); }
+.now .time { color: var(--ok-fg); }
+.past { background: var(--end-bg); border-color: transparent; color: var(--end-fg); }
+.past .time { color: var(--end-fg); }
+footer {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+footer .inner { max-width: 520px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#label { color: var(--muted); font-weight: 500; font-size: .85rem; min-width: 0; }
+#left { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+footer.on #left { color: var(--ok-solid); }
+@media (prefers-reduced-motion: reduce) { .cell, .break { transition: none; } }
+</style>
+
+<main>
+  <header>
+    <h1>Ders programı</h1>
+    <div id="clock" aria-live="off">--:--:--</div>
+  </header>
+  <div id="list"></div>
+</main>
+<footer id="foot">
+  <div class="inner">
+    <div id="label">Yükleniyor</div>
+    <div id="left" role="timer">--:--</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var L = [[1,"08:30","09:10"],[2,"09:10","09:50"],[3,"10:05","10:45"],[4,"10:45","11:25"],[5,"11:35","12:15"],
+           [6,"12:55","13:35"],[7,"13:35","14:15"],[8,"14:25","15:05"],[9,"15:05","15:45"],[10,"15:50","16:30"],[11,"16:30","17:10"]];
+  function m(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
+  function hm(x) { return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+
+  var items = [], list = document.getElementById("list"), row = null;
+  L.forEach(function (d, i) {
+    var s = m(d[1]), e = m(d[2]);
+    if (i > 0) {
+      var ps = m(L[i - 1][2]);
+      if (s > ps) {
+        var long = s - ps >= 30, b = document.createElement("div");
+        b.className = "break";
+        b.innerHTML = '<span></span><span class="time"></span>';
+        b.children[0].textContent = long ? "Öğle arası" : "Teneffüs";
+        b.children[1].textContent = hm(ps) + " – " + hm(s) + " (" + (s - ps) + " dk)";
+        list.appendChild(b);
+        items.push({ s: ps, e: s, short: long ? "Öğle arası" : "Teneffüs", el: b });
+        row = null;
+      }
+    }
+    if (!row || row.children.length >= 2) {
+      row = document.createElement("div"); row.className = "pair"; list.appendChild(row);
+    }
+    var c = document.createElement("div");
+    c.className = "cell";
+    c.innerHTML = '<span class="name"></span><span class="time"></span>';
+    c.children[0].textContent = d[0] + ". ders";
+    c.children[1].textContent = hm(s) + " – " + hm(e);
+    row.appendChild(c);
+    items.push({ s: s, e: e, short: d[0] + ". ders", el: c });
+  });
+  items.sort(function (a, b) { return a.s - b.s; });
+
+  var first = items[0].s, scrolled = false;
+  function two(n) { return String(n).padStart(2, "0"); }
+  function fmt(sec) { var mm = Math.floor(sec / 60); return mm >= 60 ? Math.floor(mm / 60) + ":" + two(mm % 60) + ":" + two(sec % 60) : two(mm) + ":" + two(sec % 60); }
+
+  function tick() {
+    var d = new Date(), sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), foot = document.getElementById("foot");
+    document.getElementById("clock").textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
+    var cur = null;
+    items.forEach(function (it) {
+      var st = sec >= it.e * 60 ? "past" : sec >= it.s * 60 ? "now" : "";
+      it.el.classList.toggle("past", st === "past");
+      it.el.classList.toggle("now", st === "now");
+      if (st === "now") cur = it;
+    });
+    var label, left, on = false;
+    if (cur) { label = cur.short + " bitimine kalan süre"; left = fmt(cur.e * 60 - sec); on = true; }
+    else if (sec < first * 60) { label = "1. ders başlangıcına kalan süre"; left = fmt(first * 60 - sec); }
+    else { label = "Bugünkü dersler bitti"; left = "--:--"; }
+    document.getElementById("label").textContent = label;
+    document.getElementById("left").textContent = left;
+    foot.classList.toggle("on", on);
+    if (cur && !scrolled) { scrolled = true; try { cur.el.scrollIntoView({ block: "center" }); } catch (e) {} }
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
